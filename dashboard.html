@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIA — Intelligence Dashboard | Mayank Kumar</title>
+    
+    <!-- Chart.js & Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Shared Styles & Dashboard Overrides -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        :root {
+            --bg-pure: #050505;
+            --bg-card: rgba(255, 255, 255, 0.03);
+            --bg-hover: rgba(255, 255, 255, 0.06);
+            --border: rgba(255, 255, 255, 0.08);
+            --accent-purple: #8b5cf6;
+            --accent-cyan: #06b6d4;
+        }
+
+        body {
+            background: var(--bg-pure);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #app {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Sidebar UI */
+        aside {
+            width: 280px;
+            background: rgba(0, 0, 0, 0.4);
+            border-right: 1px solid var(--border);
+            padding: 40px 24px;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(20px);
+        }
+
+        .brand-sia {
+            font-family: var(--font-heading);
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin-bottom: 60px;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-sia span {
+            width: 12px;
+            height: 12px;
+            background: var(--accent-purple);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--accent-purple);
+        }
+
+        nav-sia a {
+            color: var(--text-muted);
+            padding: 16px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-family: var(--font-heading);
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+            transition: var(--transition-fast);
+            cursor: pointer;
+        }
+
+        nav-sia a:hover {
+            color: var(--text-main);
+            background: var(--bg-hover);
+        }
+
+        nav-sia a.active {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+        }
+
+        .nav-back {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            text-decoration: none;
+            color: var(--accent-primary);
+            font-family: var(--font-heading);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transition-fast);
+        }
+
+        .nav-back:hover {
+            opacity: 0.8;
+            transform: translateX(-5px);
+        }
+
+        /* Main Area */
+        main-sia {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(at top left, #0e0e11, #050505);
+            overflow: hidden;
+        }
+
+        header-sia {
+            height: 80px;
+            padding: 0 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-meta-sia {
+            font-family: var(--font-heading);
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* View Content */
+        #view-area-sia {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .page-title-sia h2 {
+            font-family: var(--font-heading);
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .page-title-sia p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 40px;
+        }
+
+        .stats-row-sia {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .card-stat-sia {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 24px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-label-sia {
+            font-family: var(--font-heading);
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .stat-val-sia {
+            font-family: var(--font-heading);
+            font-size: 2rem;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .chart-box-sia {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* RAG Interface */
+        #rag-panel-sia {
+            position: fixed;
+            right: -500px;
+            top: 0; bottom: 0; width: 450px;
+            background: rgba(10, 10, 12, 0.95);
+            backdrop-filter: blur(30px);
+            border-left: 1px solid var(--border);
+            z-index: 10000;
+            transition: 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -20px 0 60px rgba(0,0,0,0.5);
+        }
+
+        #rag-panel-sia.open { right: 0; }
+
+        .rag-msgs-sia {
+            flex: 1;
+            overflow-y: auto;
+            margin: 30px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .msg-bubble-sia {
+            padding: 12px 18px;
+            border-radius: 18px;
+            font-size: 0.85rem;
+            max-width: 85%;
+            line-height: 1.5;
+        }
+
+        .msg-bot-sia { background: var(--bg-hover); border: 1px solid var(--border); align-self: flex-start; }
+        .msg-user-sia { background: var(--accent-purple); align-self: flex-end; color: #fff; font-weight: 500; }
+
+        .rag-close-sia {
+            position: absolute; left: -20px; top: 40px;
+            width: 40px; height: 40px; background: white; color: black;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Premium Cursor -->
+    <div id="cursor" class="custom-cursor"></div>
+    <div id="cursor-blur" class="custom-cursor-blur"></div>
+
+    <div id="app">
+        <aside>
+            <div class="brand-sia"><span></span> SIA INTELLIGENCE</div>
+            <nav-sia>
+                <a onclick="APP.go('overview')" id="lnk-overview" class="active"><i class="fa-solid fa-chart-line"></i> Summary</a>
+                <a onclick="APP.go('conversations')" id="lnk-conversations"><i class="fa-solid fa-message"></i> Feedbacks</a>
+                <a onclick="APP.go('users')" id="lnk-users"><i class="fa-solid fa-users"></i> Cluster Map</a>
+                <a onclick="APP.go('intelligence')" id="lnk-intelligence"><i class="fa-solid fa-brain"></i> Neural Core</a>
+            </nav-sia>
+            <a href="index.html" class="nav-back"><i class="fa-solid fa-arrow-left"></i> Back to Portfolio</a>
+        </aside>
+
+        <main-sia>
+            <header-sia>
+                <div class="header-meta-sia" id="current-date">System Status: Online</div>
+                <div style="display: flex; gap: 20px;">
+                    <button class="btn btn-secondary" onclick="UI.toggleAssistant(true)" style="padding: 10px 24px; font-size: 0.85rem;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Insights Node
+                    </button>
+                </div>
+            </header-sia>
+
+            <div id="view-area-sia">
+                <!-- Renders dynamically -->
+            </div>
+        </main-sia>
+
+        <div id="rag-panel-sia">
+            <div class="rag-close-sia" onclick="UI.toggleAssistant(false)"><i class="fa-solid fa-chevron-right"></i></div>
+            <h3 style="font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700;">Assistant Node</h3>
+            <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 20px;">LLM Reasoning Layer Activated</p>
+            
+            <div id="rag-msgs-sia" class="rag-msgs-sia">
+                <div class="msg-bubble-sia msg-bot-sia">I can analyze log clusters or sentiment shifts. What specific intelligence are you seeking today?</div>
+            </div>
+
+            <input type="text" id="rag-input-sia" 
+                   style="width: 100%; padding: 18px; background: #000; border: 1px solid var(--border); border-radius: 16px; color: #fff; outline: none; font-family: var(--font-body);" 
+                   placeholder="Ask for data insights..." 
+                   onkeypress="UI.askAssistant(event)">
+        </div>
+    </div>
+
+    <!-- Core Script Logic -->
+    <script src="main.js"></script>
+    <script>
+        // Supabase Mock (Since keys aren't provided yet)
+        const sb = {
+            from: (table) => ({
+                select: () => ({ order: () => ({ limit: () => ({ data: [] }) }), limit: () => ({ data: [] }) })
+            })
+        };
+
+        const UI = {
+            toggleAssistant: (show) => {
+                document.getElementById('rag-panel-sia').classList.toggle('open', show);
+            },
+            askAssistant: (e) => {
+                if(e.key !== 'Enter' || !e.target.value) return;
+                const msg = e.target.value;
+                const box = document.getElementById('rag-msgs-sia');
+                box.innerHTML += `<div class="msg-bubble-sia msg-user-sia">${msg}</div>`;
+                e.target.value = '';
+                setTimeout(() => {
+                    box.innerHTML += `<div class="msg-bubble-sia msg-bot-sia">Cluster analysis complete. I noticed a localized spike in 'login' related queries. Suggest updating the documentation for secondary auth factors.</div>`;
+                    box.scrollTop = box.scrollHeight;
+                }, 1000);
+            }
+        };
+
+        const APP = {
+            view: document.getElementById("view-area-sia"),
+            go(p){
+                document.querySelectorAll("nav-sia a").forEach(a=>a.classList.remove("active"));
+                const link = document.getElementById("lnk-"+p);
+                if(link) link.classList.add("active");
+                this.view.innerHTML="";
+                this.render[p]();
+            },
+            render: {
+                overview: () => {
+                    APP.view.innerHTML = `
+                        <div class="page-title-sia reveal active">
+                            <h2>Intelligence Summary</h2>
+                            <p>Real-time analytics for the SIA chatbot ecosystem.</p>
+                        </div>
+                        <div class="stats-row-sia">
+                            <div class="card-stat-sia"><div class="stat-label-sia">Global Sentiment</div><div class="stat-val-sia" style="color:var(--accent-cyan)">8.4</div></div>
+                            <div class="card-stat-sia"><div class="stat-label-sia">Active Sessions</div><div class="stat-val-sia">1,280</div></div>
+                            <div class="card-stat-sia"><div class="stat-label-sia">Resolution Rate</div><div class="stat-val-sia" style="color:var(--accent-purple)">94%</div></div>
+                            <div class="card-stat-sia"><div class="stat-label-sia">Anomalies</div><div class="stat-val-sia">2</div></div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 2fr 1.2fr; gap: 24px;">
+                            <div class="chart-box-sia"><div class="stat-label-sia" style="margin-bottom:20px">Inquiry Volume (30D)</div><canvas id="mainChart" height="150"></canvas></div>
+                            <div class="chart-box-sia"><div class="stat-label-sia" style="margin-bottom:20px">Intent Breakdown</div><canvas id="sideChart" height="200"></canvas></div>
+                        </div>
+                    `;
+                    renderCharts();
+                },
+                conversations: () => {
+                    APP.view.innerHTML = `<div class="page-title-sia reveal active"><h2>Feedback Logs</h2><p>Verbatim records from session activity.</p></div>
+                    <div style="display: grid; grid-template-columns: 320px 1fr; gap: 24px; height: 500px;">
+                        <div class="chart-box-sia" style="overflow-y:auto" id="feedList">
+                            <div class="glass-card" style="padding:15px; margin-bottom:10px; font-size:0.8rem">
+                                <div style="font-weight:700">Session ID: 48f9-2x</div>
+                                <div style="color:var(--text-dim)">5 Interaction Nodes</div>
+                            </div>
+                            <div class="glass-card" style="padding:15px; margin-bottom:10px; font-size:0.8rem">
+                                <div style="font-weight:700">Session ID: 92k1-4p</div>
+                                <div style="color:var(--text-dim)">12 Interaction Nodes</div>
+                            </div>
+                        </div>
+                        <div class="chart-box-sia" style="display:flex; flex-direction:column">
+                            <div class="stat-label-sia">Live Thread Viewer</div>
+                            <div id="chatViewer" style="flex:1; margin-top:20px; overflow-y:auto;">
+                                <div class="msg-bubble-sia msg-user-sia" style="margin-bottom:10px">How do I access my grades?</div>
+                                <div class="msg-bubble-sia msg-bot-sia" style="margin-bottom:10px">You can access grades via the SIS portal under the Academic tab.</div>
+                            </div>
+                        </div>
+                    </div>`;
+                },
+                users: () => {
+                    APP.view.innerHTML = `<div class="page-title-sia reveal active"><h2>Cluster Map</h2><p>Visitor segments based on intent pattern.</p></div>
+                    <div class="chart-box-sia"><canvas id="userGraph" height="120"></canvas></div>`;
+                    new Chart(document.getElementById('userGraph'), {
+                        type: 'line', data: { labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep'], datasets: [{label: 'Interactions', data: [200, 450, 400, 800, 1100], borderColor: '#00f2fe', tension: 0.4, borderJoinStyle: 'round'}]},
+                        options: { scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } } }
+                    });
+                },
+                intelligence: () => {
+                    APP.view.innerHTML = `<div class="page-title-sia reveal active"><h2>Neural Core</h2><p>Health and confidence mapping of the SIA model.</p></div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px;">
+                        <div class="chart-box-sia"><canvas id="radarId" height="200"></canvas></div>
+                        <div class="chart-box-sia"><canvas id="lineId" height="200"></canvas></div>
+                    </div>`;
+                    new Chart(document.getElementById('radarId'), {
+                        type: 'radar', 
+                        data: { labels: ['Logic', 'Vector', 'Latency', 'I/O', 'Truth'], datasets: [{label: 'Confidence', data: [80, 95, 75, 85, 90], backgroundColor: 'rgba(139, 92, 246, 0.2)', borderColor: '#8b5cf6'}]},
+                        options: { scales: { r: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { display: false } } } }
+                    });
+                    new Chart(document.getElementById('lineId'), {
+                        type: 'line',
+                        data: { labels: ['1','2','3','4','5'], datasets: [{label: 'Predictive Accuracy', data: [85, 88, 86, 92, 95], borderColor: '#fff'}]}
+                    });
+                }
+            }
+        };
+
+        function renderCharts() {
+            new Chart(document.getElementById('mainChart'), {
+                type: 'line',
+                data: { labels: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'], datasets: [{ data: [65, 59, 80, 81, 56, 55, 40], borderColor: '#8b5cf6', fill: true, backgroundColor: 'rgba(139, 92, 246, 0.05)', tension: 0.4 }]},
+                options: { plugins: {legend:{display:false}}, scales:{ y:{display:false}, x:{grid:{display:false}}} }
+            });
+
+            new Chart(document.getElementById('sideChart'), {
+                type: 'doughnut',
+                data: { labels: ['Academics', 'Admin', 'Fallback', 'Events'], datasets:[{ data: [45, 25, 10, 20], backgroundColor: ['#00f2fe','#8b5cf6','#161618','#333'], borderWidth:0 }]},
+                options: { cutout: '80%', plugins:{legend:{position:'bottom', labels:{color:'#71717a', padding:20}}} }
+            });
+        }
+
+        // Initialize
+        document.getElementById('current-date').innerText = "System Sync: " + new Date().toLocaleDateString();
+        APP.go("overview");
+    </script>
+</body>
+</html>
